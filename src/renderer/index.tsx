@@ -1,4 +1,5 @@
-﻿import { useEffect, useState } from 'react';
+﻿import {CollectionProvider} from './collection-provider';
+import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import 'pixi.js/unsafe-eval';
 import { CircuitBoard, Layers3, Swords, Archive, Settings2, Cpu, HardDrive } from 'lucide-react';
@@ -24,6 +25,7 @@ function App() {
     window.addEventListener('hashchange', changed);
     return () => window.removeEventListener('hashchange', changed);
   }, []);
+  const collection = route === '/collection';
   const decks = route.startsWith('/decks');
   const solo = route.startsWith('/solo') || route.startsWith('/matches/');
   const backups = route === '/backups';
@@ -31,14 +33,15 @@ function App() {
   const query = new URLSearchParams(route.split('?')[1] ?? '');
   const cursor = query.has('before') || query.has('id') ? { updatedAt: query.get('before') ?? '', id: query.get('id') ?? '' } : undefined;
   const navigation = [
-    { href: '/cards', label: 'Cards', detail: 'Card library', icon: Layers3, active: !decks && !solo && !backups && !appInfo },
+    { href: '/cards', label: 'Cards', detail: 'Card library', icon: Layers3, active: !collection && !decks && !solo && !backups && !appInfo },
+    { href: '/collection', label: 'Collection', detail: 'Your owned cards', icon: Layers3, active: collection },
     { href: '/decks', label: 'My decks', detail: 'Build your strategy', icon: CircuitBoard, active: decks },
     { href: '/solo', label: 'Fight a bot', detail: 'Enter the arena', icon: Swords, active: solo },
     { href: '/backups', label: 'Backups', detail: 'Protect your progress', icon: Archive, active: backups },
     { href: '/app', label: 'App & updates', detail: 'System information', icon: Settings2, active: appInfo },
   ];
   const current = navigation.find(item => item.active)!;
-  return <div className={`app dark${route.startsWith('/matches/') ? ' app-match' : ''}`}>
+  return <CollectionProvider><div className={`app dark${route.startsWith('/matches/') ? ' app-match' : ''}`}>
     {serviceLost && <p role="alert" className="service-failure">The local service stopped. Your last committed data is kept. Close and reopen the app to continue.</p>}
     <Button className="skip-link" onClick={() => { const workspace = document.getElementById('workspace'); workspace?.focus(); workspace?.scrollIntoView(); }}>Skip to workspace</Button>
     <aside className="app-sidebar"><a href="#/cards" className="wordmark" aria-label="Neuroscape Local home"><span className="brand-mark"><Cpu aria-hidden="true" /></span><span className="brand-name">NEUROSCAPE<small>LOCAL / DECKSCAPE</small></span></a>
@@ -59,9 +62,9 @@ function App() {
         : route.startsWith('/solo/setup/') ? <SoloSetupScreen key={route} id={route.slice(12)} />
         : solo ? <SoloScreen key={route} initialDeckId={/^\/solo\/([^/]+)$/.exec(route)?.[1]} cursor={cursor} />
         : decks ? <DecksScreen key={route} id={/^\/decks\/([^/]+)$/.exec(route)?.[1]} />
-        : <CatalogScreen key={route} cardId={/^\/cards\/([^/]+)$/.exec(route)?.[1]} />}
+        : <CatalogScreen key={route} collectionMode={collection} cardId={/^\/cards\/([^/]+)$/.exec(route)?.[1]} />}
       <footer className="workspace-footer"><span><span className="dot" /> Local profile</span><span>NEUROSCAPE / LOCAL</span></footer>
     </main>
-  </div>;
+  </div></CollectionProvider>;
 }
 createRoot(document.getElementById('root')!).render(<App />);

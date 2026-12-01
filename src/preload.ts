@@ -3,6 +3,8 @@ import type { DesktopApi } from './contract';
 
 const generation=process.argv.findLast(argument=>argument.startsWith('--neuroscape-generation='))?.slice('--neuroscape-generation='.length) ?? '';
 const api: DesktopApi = {
+  readCollection: () => ipcRenderer.invoke('collection:read'),
+  saveCollection: (entries, expectedRevision) => ipcRenderer.invoke('collection:save', entries, expectedRevision),
   appReleaseInfo:()=>ipcRenderer.invoke('release:info'),
   checkAppRelease:()=>ipcRenderer.invoke('release:check'),
   openAppDownload:()=>ipcRenderer.invoke('release:openDownload'),

@@ -1,6 +1,6 @@
 {
   "name": "neuroscape-app",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": true,
   "description": "Local Neuroscape deckbuilding and solo play",
   "main": "dist/main.cjs",
@@ -21,6 +21,7 @@
     "test:platform-render": "tsx tools/platform-render-smoke.ts",
     "test:theme-ui": "tsx tools/theme-smoke.ts",
     "qualification:bundle": "node tools/prepare-platform-bundle.mjs",
+    "test:collection-ui": "node tools/collection-smoke.mjs",
     "test:catalog-ui": "node tools/catalog-smoke.mjs",
     "test:decks-ui": "node tools/decks-smoke.mjs",
     "test:interchange-ui": "node tools/interchange-smoke.mjs && node tools/starter-interchange-smoke.mjs",

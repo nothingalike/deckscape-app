@@ -18,6 +18,8 @@ If the official card feed is unavailable, **Update cards** automatically tries [
 
 The Windows app synchronizes the official catalog and artwork, preserves the working catalog through failed updates, and reuses Deckscape's catalog and deck editor. Local decks autosave to SQLite with revision checks and draft recovery. The original legality, quantities, sections, mainframe replacement, statistics, cost curve and opening-hand tester are preserved. Supplied starters and JSON/text imports create new local copies. JSON backup, copyable card-list and promotional PNG export retain the hosted formats. Solo admission uses the hosted reviewed definitions and rules; a supported matchup saves its decks, definitions, artwork, rules and initial strategy together. The original setup, React/Pixi battlefield, choices, rules and bot executor run locally, with atomic command receipts in SQLite.
 
+The current working source also includes local collection tracking, owned/missing catalog filters, and a deck missing-card summary. Counts are preserved in profile backups. This collection change is not part of the published v0.2.2 preview; it requires a separately qualified release. Learn to Play is outside both the website and desktop app scope.
+
 ## Contributing
 
 Code, documentation, bug reports, and feedback are welcome. [Report a bug or suggest a feature](https://github.com/nothingalike/deckscape-app/issues). Include your operating system, app version, and steps to reproduce a bug.

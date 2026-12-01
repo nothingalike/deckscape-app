@@ -14,7 +14,7 @@ for(const legacyProfile of [false,true])test(`a versioned schema-seven predecess
   const root=await mkdtemp(join(tmpdir(),'neuroscape-upgrade-'));
   try{
     const fixture=await archiveFixture(root),profileDirectory=join(root,'source'),path=join(profileDirectory,'profile.sqlite');
-    const predecessor=new DatabaseSync(path);predecessor.exec('ALTER TABLE solo_setups DROP COLUMN updated_at; PRAGMA user_version=7;');
+    const predecessor=new DatabaseSync(path);predecessor.exec('DROP TABLE collection; ALTER TABLE solo_setups DROP COLUMN updated_at; PRAGMA user_version=7;');
     if(legacyProfile)predecessor.exec('ALTER TABLE profile RENAME TO old_profile; CREATE TABLE profile(id INTEGER PRIMARY KEY,draft_name TEXT NOT NULL,revision INTEGER NOT NULL); INSERT INTO profile SELECT * FROM old_profile; DROP TABLE old_profile;');
     predecessor.close();writeProfileRelease(profileDirectory,'0.1.0',7);const before=await readFile(path);
     const app=await startApplication({profileDirectory,soloContent:fixture.fixture.content});

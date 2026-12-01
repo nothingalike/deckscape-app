@@ -23,8 +23,8 @@ export async function startApplication(options:ApplicationOptions & {onUpgradePr
   try{const prior=readProfileRelease(location.directory);if(prior)priorVersion=prior.appVersion;
     const source=new DatabaseSync(path,{readOnly:true,allowExtension:false});try{schema=Number(source.prepare('PRAGMA user_version').get()?.user_version);}finally{source.close();}
   }catch{throw new ProfileUpgradeError('Profile compatibility metadata could not be read. Keep the profile folder and use a compatible app release or restore a recovery ZIP.');}
-  if(![7,8].includes(schema)||newer(priorVersion,packageInfo.version))throw new ProfileUpgradeError('This profile needs a compatible app release. Its data is preserved. Keep the profile folder, reopen the matching release, or restore its recovery ZIP with a supported release.');
-  if(schema===8&&priorVersion===packageInfo.version)return openApplication(options);
+  if(![7,8,9].includes(schema)||newer(priorVersion,packageInfo.version))throw new ProfileUpgradeError('This profile needs a compatible app release. Its data is preserved. Keep the profile folder, reopen the matching release, or restore its recovery ZIP with a supported release.');
+  if(schema===9&&priorVersion===packageInfo.version)return openApplication(options);
   options.onUpgradeProgress?.('Creating a recovery backup before upgrading the profile…');
   const source=new DatabaseSync(path,{readOnly:true,allowExtension:false}),backups=createProfileBackups(source,location.directory,{profileRoot:root,appVersion:priorVersion});
   let recovery:string|undefined,staged:StagedProfileArchive|undefined,moved=false;

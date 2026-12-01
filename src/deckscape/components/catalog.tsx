@@ -17,6 +17,8 @@ import { CardSoloSupport } from '../../desktop/solo-support';
 export function Catalog({
   cards,
   detailLinks = false,
+  owned,
+  onQuantityChange,
   onAdd,
   onAddSideboard,
   entries,
@@ -25,6 +27,8 @@ export function Catalog({
   layout: initialLayout = "grid",
 }: {
   cards: Card[];
+  owned?: Record<string,number>;
+  onQuantityChange?: (id:string,quantity:number)=>void;
   detailLinks?: boolean;
   onAdd?: (card: Card) => void;
   onAddSideboard?: (card: Card) => void;
@@ -34,6 +38,7 @@ export function Catalog({
   layout?: "grid" | "list";
 }) {
   const [layout, setLayout] = useState(initialLayout);
+  const [ownership,setOwnership]=useState("all");
   const [sort, setSort] = useState<CardSort>("number");
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<Record<string, string>>({});
@@ -60,6 +65,7 @@ export function Catalog({
           const search = `${c.name} ${c.rules_text}`.toLowerCase();
           return (
             search.includes(query.toLowerCase()) &&
+            (ownership === "all" || (ownership === "owned" ? (owned?.[c.id] ?? 0) > 0 : (owned?.[c.id] ?? 0) === 0)) &&
             Object.entries(filters).every(
               ([key, value]) =>
                 !value ||
@@ -75,7 +81,7 @@ export function Catalog({
         }),
         sort,
       ),
-    [cards, query, filters, sort],
+    [cards, query, filters, sort, owned, ownership],
   );
   const labels: Record<string, string> = {
     faction: "Faction",
@@ -86,6 +92,7 @@ export function Catalog({
     rarity: "Rarity",
   };
   function primaryAction(card: Card) {
+    if(onQuantityChange)return <label className="collection-quantity">Owned<Input type="number" min={0} max={99999} step={1} aria-label={`Owned quantity for ${card.name}`} value={owned?.[card.id] ?? 0} onChange={e=>onQuantityChange(card.id,Number(e.target.value))}/></label>;
     if (!onAdd) return null;
     const section = addDestination(card);
     if (entries && onRemove && section) {
@@ -180,6 +187,7 @@ export function Catalog({
           </button>
         </div>
       )}
+      {owned && <label className="collection-filter">Collection <select aria-label="Collection filter" value={ownership} onChange={e=>{setOwnership(e.target.value);setLimit(36);}}><option value="all">All cards</option><option value="owned">Owned cards</option><option value="missing">Not owned</option></select></label>}
       <div className="results-meta">
         <span>
           {results.length} cards{" "}

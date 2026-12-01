@@ -12,6 +12,8 @@ Players also need current official card records and artwork, including future se
 
 Deliver a separate open-source desktop app for Windows, macOS, and Linux. Players install the app, download the official card catalog and artwork, then build decks and play supported bot matches offline. Ordinary use requires no account, hosted database, command-line setup, or player-supplied API key.
 
+December 1, 2026 scope alignment: the website serves cards, collections and deckbuilding; this desktop app serves those features plus solo simulation. Learn to Play is removed from both products. Local collection tracking is adopted, with owned quantities, owned/missing filters, deck collection comparison and profile-backup retention.
+
 The primary path is My decks -> Build -> Fight a bot -> Resume. Include starter-deck import, compatible Deckscape deck JSON import and export, explicit catalog sync, autosave, and portable backup and restore. Supply curated bot opponents and validated bot playbooks with app releases.
 
 Catalog sync refreshes official card records and artwork independently of app releases. New cards can enter deck drafts before their mechanics have solo support. The app explains that distinction and checks both decks before starting a match. Existing saved matches retain their original rules and content.
@@ -142,7 +144,7 @@ Catalog sync refreshes official card records and artwork independently of app re
 
 - Phone support, a browser-only edition, app-store distribution, and additional ARM desktop targets.
 - Multiplayer, hosted accounts, cloud synchronization, public deck publication, and community opponent downloads.
-- Collection tracking, guided learning, gauntlets, additional match analytics, and unrelated Deckscape features. The hosted deckbuilder's existing statistics, cost tools, and opening-hand tester remain in scope.
+- Guided learning (removed from product scope), gauntlets, additional match analytics, and unrelated Deckscape features. The hosted deckbuilder's existing statistics, cost tools, and opening-hand tester remain in scope.
 - Player-run AI strategy generation, live model calls during bot matches, and executable plugins from catalog or backup data.
 - Automatic support for every future card mechanic. Catalog sync makes new data available; executable solo support requires reviewed app-release work.
 - Silent periodic full-artwork sync, background app replacement, and a long-term runtime-retirement mechanism.

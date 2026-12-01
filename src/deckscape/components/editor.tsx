@@ -1,4 +1,5 @@
 "use client";
+import {CollectionMatch} from "../../renderer/collection-match";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Cloud, ExternalLink, Radio } from "lucide-react";
@@ -247,6 +248,7 @@ export function Editor({
           {backupError}
         </p>
       )}
+      <CollectionMatch cards={cards} entries={deck.entries} />
       <div className="editor-heading">
         <div>
           <Link className="breadcrumb" href="/decks">

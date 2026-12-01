@@ -1,3 +1,5 @@
+import { createCollection } from './collections';
+import type { Collection } from './contract';
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -41,6 +43,7 @@ function openDataApplication({ profileDirectory, profileRoot, catalogSource, cat
   const matches = createLocalMatches(db, soloContent, notice => {
     for (const listener of matchListeners) { try { listener(notice); } catch { /* A view listener cannot undo a committed command. */ } }
   });
+  const collection = createCollection(db);
   const backups = createProfileBackups(db, profileDirectory, {profileRoot});
   const restartListeners=new Set<()=>void>();let storageClosing:Promise<void>|null=null;
   function closeStorage(){return storageClosing??=(async()=>{await matches.close();await catalog.close();await backups.close();if(db.isOpen)db.close();})();}
@@ -55,6 +58,8 @@ function openDataApplication({ profileDirectory, profileRoot, catalogSource, cat
     return { draftName: row.draft_name, revision: row.revision };
   }
 
+  function execute(input: { type: 'collection.read' }): Promise<AppResult<Collection>>;
+  function execute(input: { type: 'collection.save'; entries: Record<string,number>; expectedRevision:number }): Promise<AppResult<Collection>>;
   function execute(input: { type: 'profile.read' }): Promise<AppResult>;
   function execute(input: { type: 'backup.status' }): Promise<AppResult<BackupStatus>>;
   function execute(input: { type: 'backup.export'; destination: string }): Promise<AppResult<{ started: boolean }>>;
@@ -94,6 +99,7 @@ function openDataApplication({ profileDirectory, profileRoot, catalogSource, cat
       try {
         if(input.type==='backup.restore'||input.type==='restore.status')return restores.execute(input);
         if(restores.quiesced&&input.type!=='backup.status')return {ok:false,error:{code:'PROFILE_RESTORING',message:'Restore is activating a complete profile. Reopen the app to continue.'}};
+        if (typeof input.type === 'string' && input.type.startsWith('collection.')) return collection.execute(input);
         if (typeof input.type === 'string' && input.type.startsWith('deck.')) return decks.execute(input);
         if (typeof input.type === 'string' && input.type.startsWith('solo.')) return solo.execute(input);
         if (typeof input.type === 'string' && input.type.startsWith('match.')) return await matches.execute(input);

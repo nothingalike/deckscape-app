@@ -20,7 +20,7 @@ async function main(){
     let page=await launch();assert.equal(await desktop!.evaluate(({app})=>app.getVersion()),beforeMode?'0.1.0':'0.2.0');
     assert.deepEqual(await page.evaluate(()=>window.neuroscape.listDecks()),{ok:true,data:fixture.decks});assert.deepEqual(await page.evaluate(id=>window.neuroscape.readMatch(id),fixture.id),fixture.before);
     if(beforeMode){await resume(page);await page.screenshot({path:'.local/upgrade-before.png'});await desktop!.close();desktop=undefined;
-      if(schema7){const db=new DatabaseSync(join(fixture.profileDirectory,'profile.sqlite'));db.exec('ALTER TABLE solo_setups DROP COLUMN updated_at; PRAGMA user_version=7;');db.close();writeProfileRelease(fixture.profileDirectory,'0.1.0',7);}
+      if(schema7){const db=new DatabaseSync(join(fixture.profileDirectory,'profile.sqlite'));db.exec('DROP TABLE collection; ALTER TABLE solo_setups DROP COLUMN updated_at; PRAGMA user_version=7;');db.close();writeProfileRelease(fixture.profileDirectory,'0.1.0',7);}
       await writeFile('.local/upgrade-before.json',JSON.stringify({executablePath,version:'0.1.0',schemaVersion:schema7?7:8,explicitPredecessorFixture:schema7,sha256:sha(await readFile(join(fixture.profileDirectory,'profile.sqlite'))),records:records(fixture.profileDirectory)},null,2));console.log('PASS: actual 0.1.0 artifact opened the original deck and pending game offline.');return;
     }
     const previous=JSON.parse(await readFile('.local/upgrade-before.json','utf8')),location=resolveProfileLocation(fixture.profileDirectory);assert.ok(location.generation);assert.equal(sha(await readFile(join(fixture.profileDirectory,'profile.sqlite'))),previous.sha256);assert.deepEqual(JSON.parse(JSON.stringify(records(location.directory))),previous.records);

@@ -8,7 +8,7 @@ const pointerSchema=z.object({version:z.literal(1),generation:generationId.nulla
 const journalSchema=z.object({version:z.literal(1),previous:pointerSchema,next:generationId,recoveryBackup:z.string().regex(/^[a-f0-9-]{36}\.zip$/).nullable(),purpose:z.enum(['restore','upgrade']).optional()}).strict();
 const readySchema=z.object({version:z.literal(1),generation:generationId}).strict();
 const resultSchema=z.object({phase:z.enum(['complete','failed']),message:z.string().max(2000),recoveryBackup:z.string().regex(/^[a-f0-9-]{36}\.zip$/).nullable()}).strict();
-const releaseSchema=z.object({version:z.literal(1),appVersion:z.string().max(100).regex(/^\d+\.\d+\.\d+$/),schemaVersion:z.union([z.literal(7),z.literal(8)])}).strict();
+const releaseSchema=z.object({version:z.literal(1),appVersion:z.string().max(100).regex(/^\d+\.\d+\.\d+$/),schemaVersion:z.union([z.literal(7),z.literal(8),z.literal(9)])}).strict();
 type Pointer=z.infer<typeof pointerSchema>;
 type Activation=z.infer<typeof journalSchema>;
 export interface ProfileLocation {directory:string;generation:string|null;activation?:{journal:Activation;selected:'previous'|'next'}}
@@ -45,7 +45,7 @@ export function readRestoreResult(root:string):RestoreResult|undefined{
 }
 export function writeRestoreResult(root:string,result:RestoreResult){writeControl(root,'restore-result.json',resultSchema.parse(result));}
 export function readProfileRelease(directory:string){const raw=readControl(directory,'profile-release.json');return raw===undefined?undefined:releaseSchema.parse(raw);}
-export function writeProfileRelease(directory:string,appVersion:string,schemaVersion=8){writeControl(directory,'profile-release.json',releaseSchema.parse({version:1,appVersion,schemaVersion}));}
+export function writeProfileRelease(directory:string,appVersion:string,schemaVersion=9){writeControl(directory,'profile-release.json',releaseSchema.parse({version:1,appVersion,schemaVersion}));}
 
 /** Browser data and instance ownership stay at root; only committed application data changes location. */
 export function resolveProfileLocation(profileRoot:string):ProfileLocation{

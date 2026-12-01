@@ -1,0 +1,50 @@
+import {launchDesktop} from './desktop-launch.mjs';
+import {expect} from '@playwright/test';
+import {createServer} from 'node:http';
+import {mkdtemp,mkdir,writeFile} from 'node:fs/promises';
+import {openPromise} from 'yauzl';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==','base64');
+const runner='e45525aa-735a-4c2d-a442-4b64786c3809';
+const cards=[{id:'61045c1b-73b0-46f2-8cc0-4c379c5d31e4',name:'Basic Ram',card_type:'',card_copies_limit:4},{id:runner,name:'Controlled runner',card_type:'character',card_copies_limit:4}].map(card=>({...card,set_code:'GENESIS',set_name:'Genesis',image_url:'https://storage.googleapis.com/spicerack_media/cards/neuroscape/controlled.png?signature=fixture-only'}));
+const server=createServer((req,res)=>{if(req.url.startsWith('/cards')){const offset=Number(new URL(req.url,'http://127.0.0.1').searchParams.get('offset'));res.setHeader('content-type','application/json');res.end(JSON.stringify({cards:[cards[offset]],total:2,has_more:offset===0,offset}));}else if(req.url==='/artwork'){res.setHeader('content-type','image/png');res.end(png);}else{res.writeHead(404);res.end();}});
+await new Promise(done=>server.listen(0,'127.0.0.1',done));
+const profileDirectory=await mkdtemp(join(tmpdir(),'neuroscape-collection-ui-')),env={...process.env,NEUROSCAPE_PROFILE_DIR:profileDirectory,NEUROSCAPE_CATALOG_FIXTURE_ORIGIN:'http://127.0.0.1:'+server.address().port+'/'};delete env.ELECTRON_RUN_AS_NODE;
+const executablePath=resolve(process.env.NEUROSCAPE_EXE??'release/win-unpacked/Neuroscape Local.exe');await mkdir('.local',{recursive:true});let desktop;const errors=[];
+try{
+ desktop=await launchDesktop({executablePath,env});let page=await desktop.firstWindow();page.on('pageerror',e=>errors.push(e.message));
+ await page.getByRole('button',{name:'Update cards',exact:true}).click();await expect(page.getByRole('status').first()).toContainText('2 cards on this computer',{timeout:30000});
+ await page.getByRole('link',{name:'Collection',exact:true}).click();await expect(page.getByRole('heading',{name:'My collection'})).toBeVisible();
+ const input=page.getByRole('spinbutton',{name:'Owned quantity for Controlled runner'});await input.fill('9');
+ await expect.poll(async()=>{const r=await page.evaluate(()=>window.neuroscape.readCollection());return r.ok?r.data.entries['e45525aa-735a-4c2d-a442-4b64786c3809']:null;}).toBe(9);
+ await page.getByLabel('Collection filter').selectOption('owned');await expect(page.getByRole('spinbutton')).toHaveCount(1);
+ await page.getByLabel('Collection filter').selectOption('missing');await expect(page.getByRole('spinbutton',{name:'Owned quantity for Basic Ram'})).toBeVisible();await expect(input).toHaveCount(0);
+ await page.getByLabel('Collection filter').selectOption('all');await page.screenshot({path:'.local/collection-ui.png',fullPage:true});
+ const deckId=await page.evaluate(async()=>{const d=await window.neuroscape.createDeck('Collection proof');if(!d.ok)throw new Error(d.error.message);const saved=await window.neuroscape.saveDeck({...d.data,entries:[{card_id:'e45525aa-735a-4c2d-a442-4b64786c3809',section:'cyberdeck',quantity:10}]},d.data.revision);if(!saved.ok)throw new Error(saved.error.message);return saved.data.id;});
+ await page.evaluate(id=>{location.hash='/decks/'+id;},deckId);await expect(page.getByText('1 cards missing from your collection',{exact:true})).toBeVisible();
+ await desktop.close();desktop=await launchDesktop({executablePath,env});page=await desktop.firstWindow();page.on('pageerror',e=>errors.push(e.message));
+ await page.getByRole('link',{name:'Collection',exact:true}).click();await expect(page.getByRole('spinbutton',{name:'Owned quantity for Controlled runner'})).toHaveValue('9');
+ await page.getByRole('link',{name:'Cards',exact:true}).click();await page.getByLabel('Collection filter').selectOption('owned');await expect(page.getByRole('button',{name:'View Controlled runner',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'View Basic Ram',exact:true})).toHaveCount(0);
+ await page.getByRole('link',{name:'Collection',exact:true}).click();
+ await page.evaluate(async()=>{const r=await window.neuroscape.readCollection();if(!r.ok)throw new Error(r.error.message);const w=await window.neuroscape.saveCollection({'e45525aa-735a-4c2d-a442-4b64786c3809':12},r.data.revision);if(!w.ok)throw new Error(w.error.message);});
+ await page.getByRole('spinbutton',{name:'Owned quantity for Controlled runner'}).fill('10');await expect(page.getByRole('alert')).toContainText('changed elsewhere');
+ page.once('dialog',dialog=>dialog.dismiss());await page.getByRole('button',{name:'Reload saved collection'}).click();await expect(page.getByRole('spinbutton',{name:'Owned quantity for Controlled runner'})).toHaveValue('10');
+ page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Reload saved collection'}).click();await expect(page.getByRole('spinbutton',{name:'Owned quantity for Controlled runner'})).toHaveValue('12');
+ await page.getByRole('spinbutton',{name:'Owned quantity for Controlled runner'}).fill('13');await expect.poll(async()=>{const r=await page.evaluate(()=>window.neuroscape.readCollection());return r.ok?r.data.entries['e45525aa-735a-4c2d-a442-4b64786c3809']:null;}).toBe(13);
+ await desktop.close();
+ const damaged=new DatabaseSync(join(profileDirectory,'profile.sqlite'));damaged.exec("UPDATE collection SET entries='invalid' WHERE id=1");damaged.close();
+ desktop=await launchDesktop({executablePath,env});page=await desktop.firstWindow();page.on('pageerror',e=>errors.push(e.message));await page.getByRole('link',{name:'Collection',exact:true}).click();await expect(page.getByRole('alert')).toContainText('could not be saved or read');
+ const repaired=new DatabaseSync(join(profileDirectory,'profile.sqlite'));repaired.prepare('UPDATE collection SET entries=? WHERE id=1').run(JSON.stringify({'e45525aa-735a-4c2d-a442-4b64786c3809':13}));repaired.close();
+ await page.getByRole('button',{name:'Reload saved collection'}).click();await expect(page.getByRole('spinbutton',{name:'Owned quantity for Controlled runner'})).toHaveValue('13');await expect(page.getByRole('alert')).toHaveCount(0);
+ await page.screenshot({path:'.local/collection-ui.png',fullPage:true});
+ const backupDirectory=await mkdtemp(join(tmpdir(),'neuroscape-collection-backup-ui-')),destination=join(backupDirectory,'profile.zip');
+ await desktop.evaluate(({dialog},path)=>{dialog.showSaveDialog=async()=>({canceled:false,filePath:path});},destination);
+ await page.getByRole('link',{name:'Backups',exact:true}).click();await page.getByRole('button',{name:'Save complete backup',exact:true}).click();
+ await expect(page.getByRole('status').filter({hasText:'Complete profile backup saved.'})).toBeVisible({timeout:60000});
+ const archive=await openPromise(destination,{lazyEntries:true}),files=new Map();try{for await(const entry of archive.eachEntry()){if(['profile.sqlite','manifest.json'].includes(entry.fileName)){const stream=await archive.openReadStreamPromise(entry),chunks=[];for await(const chunk of stream)chunks.push(chunk);files.set(entry.fileName,Buffer.concat(chunks));}}}finally{archive.close();}
+ assert.equal(JSON.parse(files.get('manifest.json').toString()).schemaVersion,9);const snapshot=join(backupDirectory,'snapshot.sqlite');await writeFile(snapshot,files.get('profile.sqlite'));const backupDb=new DatabaseSync(snapshot,{readOnly:true});try{assert.equal(JSON.parse(backupDb.prepare('SELECT entries FROM collection WHERE id=1').get().entries)[runner],13);}finally{backupDb.close();}
+ assert.deepEqual(errors,[]);console.log('PASS: packaged desktop collection editing, SQLite persistence across restart, owned/missing filters and live deck collection comparison, conflict/read recovery and schema-nine native backup counts.');
+}finally{await desktop?.close();await new Promise(done=>server.close(done));}

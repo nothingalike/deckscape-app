@@ -28,7 +28,7 @@ test('a complete profile backup captures a consistent real match and every refer
     const sent=await app.execute({type:'match.command',id,commandId,command:{expectedRevision:before.data.snapshot.view.revision,action:{type:'draw-install',choice:'install'}}});assert.ok(sent.ok);
     assert.equal((await wait(app)).phase,'complete');
     const files=await entries(destination);assert.ok(files.has('manifest.json')&&files.has('profile.sqlite'));
-    const manifest=JSON.parse(files.get('manifest.json')!.toString());assert.equal(manifest.format,'neuroscape-profile');assert.equal(manifest.version,1);assert.equal(manifest.schemaVersion,8);
+    const manifest=JSON.parse(files.get('manifest.json')!.toString());assert.equal(manifest.format,'neuroscape-profile');assert.equal(manifest.version,1);assert.equal(manifest.schemaVersion,9);
     assert.ok(manifest.matches.some((match:{id:string})=>match.id===id));
     for(const file of manifest.files){const data=files.get(file.path);assert.ok(data,file.path);assert.equal(data.length,file.size);assert.equal(createHash('sha256').update(data).digest('hex'),file.sha256);}
     assert.equal(files.size,manifest.files.length+1);assert.deepEqual(files.get('artwork/'+fixture.hash+'.png'),fixture.png);

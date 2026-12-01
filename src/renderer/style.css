@@ -82,3 +82,8 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+.collection-quantity { display: flex; align-items:center; gap:8px; }
+.collection-quantity input { width: 88px; }
+.collection-filter,.collection-match { margin: 16px 0; }
+.collection-filter select { margin-left:8px; }

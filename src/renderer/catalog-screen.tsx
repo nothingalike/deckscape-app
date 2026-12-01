@@ -1,3 +1,4 @@
+import {useCollection} from './collection-provider';
 import { useEffect, useState } from 'react';
 import type { Card, CatalogStatus } from '../contract';
 import { Catalog } from '../deckscape/components/catalog';
@@ -6,7 +7,8 @@ import { Button } from './ui/button';
 import { Card as Panel, CardContent } from './ui/card';
 import { Download, X } from 'lucide-react';
 
-export function CatalogScreen({ cardId }: { cardId?: string }) {
+export function CatalogScreen({ cardId, collectionMode=false }: { cardId?: string; collectionMode?:boolean }) {
+  const collection=useCollection();
   const [status, setStatus] = useState<CatalogStatus | null>(null);
   const [cards, setCards] = useState<Card[]>([]);
   const [error, setError] = useState('');
@@ -54,7 +56,7 @@ export function CatalogScreen({ cardId }: { cardId?: string }) {
   }
   const detail = cards.find(card => card.id === cardId);
   return <section className="catalog-screen">
-    <div className="catalog-heading"><div><h1>Build from the source.</h1><p className="intro">Your official card library, ready when you are.</p></div>
+    <div className="catalog-heading"><div><h1>{collectionMode ? "My collection" : "Build from the source."}</h1><p className="intro">{collectionMode ? "Track the cards you own on this computer. Counts are included in profile backups." : "Your official card library, ready when you are."}</p></div>
       <div className="sync-actions"><Button onClick={sync} disabled={!status || status.running}><Download aria-hidden="true" />{status?.running ? 'Updating cards…' : 'Update cards'}</Button>{status?.running && <Button variant="secondary" onClick={cancel}><X aria-hidden="true" />Cancel update</Button>}</div></div>
     <Panel className="catalog-summary py-4"><CardContent role="status">
       {!status ? 'Opening your local catalog…' : status.running ? `${status.progress?.phase === 'artwork' ? 'Downloading artwork' : status.progress?.phase === 'activating' ? 'Activating catalog' : 'Reading catalog'} · ${status.progress?.done ?? 0} of ${status.progress?.total || '…'}`
@@ -63,7 +65,8 @@ export function CatalogScreen({ cardId }: { cardId?: string }) {
       {status?.progress?.message && !['failed','canceled','interrupted'].includes(status.progress.phase) && <p>{status.progress.message}</p>}
     </CardContent></Panel>
     {(error || ['failed','canceled','interrupted'].includes(status?.progress?.phase ?? '')) && <p className="error-message" role="alert">{error || status?.progress?.message}</p>}
-    {Boolean(status?.count) && <div className="hosted-catalog"><Catalog cards={cards} /></div>}
+    {collectionMode && <div aria-live="polite"><p role="status">{collection?.status}</p>{collection?.error && <p role="alert">{collection.error} {collection.ready && !collection.conflict && <Button onClick={collection.retry}>Retry collection save</Button>} <Button onClick={collection.reload}>Reload saved collection</Button></p>}</div>}
+    {Boolean(status?.count) && <div className="hosted-catalog"><Catalog cards={cards} owned={collection?.ready ? collection.entries : undefined} onQuantityChange={collectionMode && collection?.ready ? collection.setQuantity : undefined} /></div>}
     {detail && <CardPreview card={detail} onClose={() => { window.location.hash = '/cards'; }} />}
   </section>;
 }

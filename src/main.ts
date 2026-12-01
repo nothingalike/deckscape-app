@@ -142,6 +142,8 @@ async function start() {
   ipcMain.handle('profile:rename', (event, name: unknown, expectedRevision: unknown) => trusted(event)
     ? request({ type: 'profile.rename', name, expectedRevision }) : unavailable);
   ipcMain.handle('catalog:status', event => trusted(event) ? request({ type: 'catalog.status' }) : unavailable);
+  ipcMain.handle('collection:read', event => trusted(event) ? request({type:'collection.read'}) : unavailable);
+  ipcMain.handle('collection:save', (event, entries:unknown, expectedRevision:unknown) => trusted(event) ? request({type:'collection.save',entries,expectedRevision}) : unavailable);
   ipcMain.handle('catalog:list', (event, query: unknown) => trusted(event) ? request({ type: 'catalog.list', query }) : unavailable);
   ipcMain.handle('catalog:sync', event => trusted(event) ? request({ type: 'catalog.sync' }) : unavailable);
   ipcMain.handle('catalog:cancel', event => trusted(event) ? request({ type: 'catalog.cancel' }) : unavailable);

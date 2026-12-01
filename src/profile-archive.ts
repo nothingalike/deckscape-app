@@ -1,3 +1,4 @@
+import {createCollection,migrateCollectionSchema,collectionSchema} from './collections';
 import {DatabaseSync} from 'node:sqlite';
 import {createHash,randomUUID} from 'node:crypto';
 import {crc32} from 'node:zlib';
@@ -50,6 +51,7 @@ function expectedSchema(version=currentProfileSchemaVersion){
     initializeProfileDatabase(db);
     const catalog=createCatalog(db,directory,{async fetchPage(){throw new Error('No source calls during schema validation.');},async fetchArtwork(){throw new Error('No source calls during schema validation.');}});
     createDecks(db,catalog.allCards);createSolo(db,directory,catalog.allCards);createLocalMatches(db);
+    if(version>=9)createCollection(db);
     if(version===7)db.exec('ALTER TABLE solo_setups DROP COLUMN updated_at; PRAGMA user_version=7;');
     const schema=schemaSignature(db);trustedSchemas.set(version,schema);return schema;
   }finally{db.close();}
@@ -70,6 +72,9 @@ export async function validateProfileSnapshot(directory:string,manifest:BackupMa
     if(Number(db.prepare('PRAGMA user_version').get()?.user_version)!==manifest.schemaVersion||db.prepare('PRAGMA quick_check').get()?.quick_check!=='ok'||db.prepare('PRAGMA foreign_key_check').all().length)throw new ProfileArchiveError('The backup database failed integrity or reference checks.');
     const profiles=db.prepare('SELECT id,draft_name,revision FROM profile').all();
     if(profiles.length!==1||profiles[0].id!==1||typeof profiles[0].draft_name!=='string'||profiles[0].draft_name.length>120||!Number.isSafeInteger(profiles[0].revision)||Number(profiles[0].revision)<0)throw new ProfileArchiveError('The backup profile metadata is invalid.');
+    const collections=db.prepare('SELECT id,revision,entries FROM collection').all();
+    if(collections.length!==1||collections[0].id!==1)throw new ProfileArchiveError('The collection record is invalid.');
+    collectionSchema.parse({revision:collections[0].revision,entries:parseRecord(collections[0].entries)});
     for(const row of db.prepare('SELECT id,revision,payload FROM decks').iterate()){
       const deck=localDeckSchema.parse(parseRecord(row.payload));if(deck.id!==row.id||deck.revision!==row.revision)throw new ProfileArchiveError('A deck identity or revision is inconsistent.');
     }
@@ -160,12 +165,11 @@ export async function stageProfileArchive(source:string,profileRoot:string,conte
     if(new Set(manifest.files.map(file=>file.path)).size!==manifest.files.length||manifest.files.length!==files.size)throw new ProfileArchiveError('The backup inventory is duplicated or incomplete.');
     for(const file of manifest.files)if(!isDeepStrictEqual(files.get(file.path),{size:file.size,sha256:file.sha256}))throw new ProfileArchiveError('A backup file failed its integrity hash or size check.');
     const sourceSchemaVersion=manifest.schemaVersion;
-    if(sourceSchemaVersion===7){
-      // The only supported predecessor transition is the existing match-directory timestamp migration.
-      // Validate the exact old structure before any write or executable SQL can be reached.
+    if(sourceSchemaVersion===7||sourceSchemaVersion===8){
+      // Validate the exact predecessor structure before migrating only the staging copy.
       const path=join(directory,'profile.sqlite'),prior=new DatabaseSync(path,{readOnly:true,allowExtension:false});
-      try{prior.exec('PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON;');if(Number(prior.prepare('PRAGMA user_version').get()?.user_version)!==7||!isDeepStrictEqual(compatibleSchema(schemaSignature(prior)),compatibleSchema(expectedSchema(7)))||prior.prepare('PRAGMA quick_check').get()?.quick_check!=='ok'||prior.prepare('PRAGMA foreign_key_check').all().length)throw new ProfileArchiveError('The predecessor database structure or integrity is unsupported.');}finally{prior.close();}
-      const migrated=new DatabaseSync(path,{allowExtension:false});try{migrated.exec('PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA synchronous=FULL;');migrateLocalMatchSchema(migrated);}finally{migrated.close();}
+      try{prior.exec('PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON;');if(Number(prior.prepare('PRAGMA user_version').get()?.user_version)!==sourceSchemaVersion||!isDeepStrictEqual(compatibleSchema(schemaSignature(prior)),compatibleSchema(expectedSchema(sourceSchemaVersion)))||prior.prepare('PRAGMA quick_check').get()?.quick_check!=='ok'||prior.prepare('PRAGMA foreign_key_check').all().length)throw new ProfileArchiveError('The predecessor database structure or integrity is unsupported.');}finally{prior.close();}
+      const migrated=new DatabaseSync(path,{allowExtension:false});try{migrated.exec('PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA synchronous=FULL;');migrateLocalMatchSchema(migrated);migrateCollectionSchema(migrated);}finally{migrated.close();}
       const hash=createHash('sha256');for await(const chunk of createReadStream(path))hash.update(chunk);const size=(await lstat(path)).size;if(size>backupLimits.databaseBytes)throw new ProfileArchiveError('The migrated database exceeds the supported size.');
       manifest={...manifest,schemaVersion:currentProfileSchemaVersion,files:manifest.files.map(file=>file.path==='profile.sqlite'?{...file,size,sha256:hash.digest('hex')}:file)};
     }

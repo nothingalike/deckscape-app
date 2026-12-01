@@ -10,7 +10,7 @@ The first release serves deckbuilding and solo bot matches on Windows, macOS, an
 
 The primary path is **My decks -> Build -> Fight a bot -> Resume**. Include starter-deck import, existing deck JSON import and export where compatible, manual catalog sync, and backup and restore. Bundle a curated set of bot opponents and validated playbooks with app releases. Creating new AI-generated strategies is maintainer tooling, not a player prerequisite.
 
-Keep the first release focused on that path. Collection tracking, guided learning, gauntlets, advanced statistics, community opponent downloads, accounts, cloud synchronization, and multiplayer are deferred. The hosted Deckscape service and existing checkout remain separate.
+Keep the first release focused on that path. Collection tracking is adopted as of December 1, 2026: keep owned card quantities locally, filter owned/missing cards, compare decks with the collection, and retain quantities in profile backups. Learn to Play is removed from the desktop and website scope. Gauntlets, advanced statistics, community opponent downloads, accounts, cloud synchronization, and multiplayer remain deferred. The hosted Deckscape service and existing checkout remain separate.
 
 ## Desktop architecture
 

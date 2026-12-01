@@ -32,8 +32,8 @@
       "source": "components/catalog.tsx",
       "local": "src/deckscape/components/catalog.tsx",
       "sourceSha256": "630EE60C920E17633E6049B96EEBC38953E3A0DB4D0A0C65A65200F0E66EE66C",
-      "localSha256": "274A12A5A0B285BD0C477DD0051E31A61F53550CF0F210F5A3FD6082D76109A2",
-      "adaptation": "Existing local catalog adapters retained; use shadcn Input for the search control. Filtering, sorting and actions unchanged."
+      "localSha256": "D0FB8A245D74B6C83353EC286DFEEC2A51977F8CFE58BF985E8940E42602ABFE",
+      "adaptation": "Existing local catalog adapters retained; use shadcn Input for the search control. Filtering, sorting and actions unchanged.; Local collection quantities, owned/missing filters and collection comparison, December 1 2026"
     },
     {
       "source": "lib/card-sort.ts",
@@ -193,8 +193,8 @@
       "source": "components/editor.tsx",
       "local": "src/deckscape/components/editor.tsx",
       "sourceSha256": "00D8FE86BAE70756ED409031C376E401285B45D9FE2C7B0F0725395AE02B1918",
-      "localSha256": "1CD889F36EB822EE1E4078326B64F8D7154F3ECAD655A9F5C54490B8461CF942",
-      "adaptation": "Original deck editor, quantities, sections, tools and recovery; local SQLite saving, native export/conflict/quit handling, solo-support notice and saved-deck matchup link."
+      "localSha256": "5E357DD34ADE89096BFE7D20FEC423572734F86E19A79AAC8813770E6949D78C",
+      "adaptation": "Original deck editor, quantities, sections, tools and recovery; local SQLite saving, native export/conflict/quit handling, solo-support notice and saved-deck matchup link.; Local collection quantities, owned/missing filters and collection comparison, December 1 2026"
     },
     {
       "source": "components/deck-export.tsx",

@@ -55,7 +55,12 @@ try {
   });
   assert.equal(denied.status, 404);
   assert.equal(denied.hasNode, false);
-  assert.deepEqual(denied.keys.sort(), ['advanceMatchBot', 'appReleaseInfo', 'cancelCatalog', 'catalogStatus', 'checkAppRelease', 'copyDeckText', 'createDeck', 'createSoloSetup', 'deleteDeck', 'exportProfileBackup', 'importDeck', 'importStarterDeck', 'listCards', 'listDecks', 'listSoloSetups', 'listStarterDecks', 'listUnfinishedMatches', 'onMatchRevision', 'openAppDownload', 'openExternal', 'openRecoveryBackupFolder', 'previewDeckImport', 'previewSolo', 'profileBackupStatus', 'profileGeneration', 'profileRestoreStatus', 'quoteActivation', 'quoteProgram', 'readDeck', 'readMatch', 'readProfile', 'readSoloSetup', 'renameDraft', 'restoreProfileBackup', 'saveDeck', 'saveDeckBackup', 'saveDeckImage', 'soloOpponents', 'submitMatch', 'submitSetup', 'syncCatalog']);
+  assert.deepEqual(denied.keys.sort(), ['advanceMatchBot', 'appReleaseInfo', 'cancelCatalog', 'catalogStatus', 'checkAppRelease', 'copyDeckText', 'createDeck', 'createSoloSetup', 'deleteDeck', 'exportProfileBackup', 'importDeck', 'importStarterDeck', 'listCards', 'listDecks', 'listSoloSetups', 'listStarterDecks', 'listUnfinishedMatches', 'onMatchRevision', 'openAppDownload', 'openExternal', 'openRecoveryBackupFolder', 'previewDeckImport', 'previewSolo', 'profileBackupStatus', 'profileGeneration', 'profileRestoreStatus', 'quoteActivation', 'quoteProgram', 'readCollection', 'readDeck', 'readMatch', 'readProfile', 'readSoloSetup', 'renameDraft', 'restoreProfileBackup', 'saveCollection', 'saveDeck', 'saveDeckBackup', 'saveDeckImage', 'soloOpponents', 'submitMatch', 'submitSetup', 'syncCatalog']);
+  const initialCollection = await page.evaluate(() => window.neuroscape.readCollection());
+  assert.deepEqual(initialCollection, {ok:true,data:{entries:{},revision:0}});
+  const savedCollection = await page.evaluate(() => window.neuroscape.saveCollection({'00000000-0000-4000-8000-000000000001':3},0));
+  assert.equal(savedCollection.ok,true);
+  assert.equal((await page.evaluate(() => window.neuroscape.saveCollection({},0))).ok,false);
   const invalid = await page.evaluate(() => window.neuroscape.renameDraft('', -1));
   assert.equal(invalid.ok, false);
   await page.screenshot({ path: '.local/desktop-proof.png' });

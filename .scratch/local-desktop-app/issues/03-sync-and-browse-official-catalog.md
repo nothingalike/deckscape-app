@@ -9,7 +9,7 @@
 **Spec stories:** 6, 7, 9, 11, 12, 13, 20, 21, 72.
 
 - [x] Reuse the hosted import schemas, pagination, normalization, Basic RAM correction, and stable change comparison with their existing tests; record the source revision and local storage adaptations.
-- [x] Adapt the hosted catalog's existing filters, sorting, grid/list layouts, hover and detail previews instead of replacing those controls with a reduced custom browser. Only explicitly deferred collection/account controls are excluded.
+- [x] Adapt the hosted catalog's existing filters, sorting, grid/list layouts, hover and detail previews instead of replacing those controls with a reduced custom browser. Collection controls were initially excluded and are adopted in ticket 23 as of December 1; account controls remain excluded.
 
 - [x] First-run UI explains the download requirement; an offline fresh profile shows an actionable message without pretending a catalog is installed.
 - [x] The Update cards action obtains all pages, validates stable and unique IDs, counts and source shapes, and stages required artwork before activating the complete snapshot.

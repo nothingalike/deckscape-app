@@ -7,7 +7,11 @@ export type AppResult<T = Profile> =
   | { ok: true; data: T }
   | { ok: false; error: { code: string; message: string } };
 
+export interface Collection { entries: Record<string,number>; revision: number }
+
 export interface DesktopApi {
+  readCollection(): Promise<AppResult<Collection>>;
+  saveCollection(entries: Record<string,number>, expectedRevision: number): Promise<AppResult<Collection>>;
   appReleaseInfo():Promise<AppResult<AppReleaseInfo>>;
   checkAppRelease():Promise<AppResult<AppReleaseInfo>>;
   openAppDownload():Promise<boolean>;
